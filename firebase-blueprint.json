@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated school staff profile and workspace preferences stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the signed-in owner." },
+        "displayName": { "type": "string", "description": "Staff display name." },
+        "email": { "type": "string", "description": "Google account email address." },
+        "activeRole": {
+          "type": "string",
+          "enum": ["SYSTEM_ADMIN", "EXAM_ADMIN", "TEACHER", "OMR_OPERATOR"],
+          "description": "Active workflow perspective inside the staff member's workspace."
+        },
+        "schoolName": { "type": "string", "description": "School name label." },
+        "academicYear": { "type": "string", "description": "Current academic year label." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "activeRole", "schoolName", "academicYear", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Centralized student record with Student ID, OMR Roll Number, grade, section, and gender.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "studentId": { "type": "string", "description": "Unique school Student ID (e.g. ARB-2026-101)." },
+        "omrRollNumber": { "type": "string", "description": "Unique OMR Roll Number printed/bubbled on answer sheets." },
+        "fullName": { "type": "string", "description": "Full name of the student." },
+        "grade": { "type": "string", "description": "Grade level (Grade 1 through Grade 8)." },
+        "section": { "type": "string", "description": "Class section (e.g. A, B, C, D)." },
+        "gender": { "type": "string", "enum": ["Female", "Male"], "description": "Student gender." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "studentId", "omrRollNumber", "fullName", "grade", "section", "gender", "createdAt", "updatedAt"]
+    },
+    "Exam": {
+      "title": "Examination",
+      "description": "Examination configuration supporting up to 100 questions with per-question answer keys and custom marks.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Examination title." },
+        "subject": { "type": "string", "description": "Subject name." },
+        "grade": { "type": "string", "description": "Assigned grade level." },
+        "section": { "type": "string", "description": "Assigned section or All." },
+        "questionCount": { "type": "integer", "description": "Total number of questions (1 to 100)." },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "ACTIVE", "GRADING", "COMPLETED"],
+          "description": "Lifecycle status of the examination."
+        },
+        "examDate": { "type": "string", "description": "Examination date label (YYYY-MM-DD)." },
+        "totalMarks": { "type": "number", "description": "Sum of configured custom marks across all questions." },
+        "answerKey": { "type": "object", "description": "Native map from question number string ('1'..'100') to { ans: 'A'|'B'|'C'|'D', mark: number }." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "subject", "grade", "section", "questionCount", "status", "examDate", "totalMarks", "answerKey", "createdAt", "updatedAt"]
+    },
+    "ExamResult": {
+      "title": "Examination Result",
+      "description": "Recognized, reviewed, and automatically marked answer-sheet result for a student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "examId": { "type": "string", "description": "Parent examination document ID." },
+        "studentDocId": { "type": "string", "description": "Student document ID." },
+        "studentId": { "type": "string", "description": "School Student ID snapshot." },
+        "studentName": { "type": "string", "description": "Student full name snapshot." },
+        "omrRollNumber": { "type": "string", "description": "Student OMR Roll Number snapshot." },
+        "grade": { "type": "string", "description": "Student grade snapshot." },
+        "section": { "type": "string", "description": "Student section snapshot." },
+        "answers": { "type": "object", "description": "Native map from question number string ('1'..'100') to 'A'|'B'|'C'|'D'|'BLANK'|'MULTI'." },
+        "flaggedQuestions": { "type": "array", "description": "Bounded list (max 100) of question numbers flagged as blank, multiple, or unclear." },
+        "correctCount": { "type": "integer", "description": "Number of correct answers." },
+        "incorrectCount": { "type": "integer", "description": "Number of incorrect answers." },
+        "blankCount": { "type": "integer", "description": "Number of blank answers." },
+        "multiCount": { "type": "integer", "description": "Number of multiple-mark answers." },
+        "obtainedMarks": { "type": "number", "description": "Calculated score with negative marking disabled." },
+        "totalMarks": { "type": "number", "description": "Maximum possible marks for the exam." },
+        "percentage": { "type": "number", "description": "Score percentage (0 to 100)." },
+        "gradeBand": { "type": "string", "description": "Performance band label." },
+        "verified": { "type": "boolean", "description": "Whether operator verified flagged responses." },
+        "confidenceNote": { "type": "string", "description": "Optional note returned by AI OMR vision." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "examId", "studentDocId", "studentId", "studentName", "omrRollNumber", "grade", "section", "answers", "flaggedQuestions", "correctCount", "incorrectCount", "blankCount", "multiCount", "obtainedMarks", "totalMarks", "percentage", "gradeBand", "verified", "createdAt", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Audit log of administrative, import, exam, and OMR marking actions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "actorRole": { "type": "string", "description": "Role label performing the action." },
+        "action": { "type": "string", "description": "Short action title." },
+        "details": { "type": "string", "description": "Action summary." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "actorRole", "action", "details", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Authenticated user profile and school workspace metadata."
+    },
+    "/users/{userId}/students/{studentDocId}": {
+      "schema": { "$ref": "Student" },
+      "description": "Students managed in this user's school workspace."
+    },
+    "/users/{userId}/exams/{examDocId}": {
+      "schema": { "$ref": "Exam" },
+      "description": "Examinations and 100-question answer keys."
+    },
+    "/users/{userId}/results/{resultDocId}": {
+      "schema": { "$ref": "ExamResult" },
+      "description": "Scanned, reviewed, and automatically graded student results."
+    },
+    "/users/{userId}/activityLogs/{logDocId}": {
+      "schema": { "$ref": "ActivityLog" },
+      "description": "Chronological examination activity logs."
+    }
+  }
+}

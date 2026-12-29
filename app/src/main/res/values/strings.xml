@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Arabsa Exams</string>
+    <string name="school_full_name">Arabsa Primary &amp; Middle School</string>
+    <string name="school_subtitle">Student Import, OMR Recognition &amp; Exam Management</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_students">Students</string>
+    <string name="nav_exams">Exams</string>
+    <string name="nav_omr">OMR Scan</string>
+    <string name="nav_reports">Reports</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="camera_permission_denied">Camera permission denied. You can still upload an answer sheet image using the Photo Picker.</string>
+</resources>

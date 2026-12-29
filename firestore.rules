@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        (!('email' in data) || data.email == null || (data.email is string && data.email.size() <= 160)) &&
+        data.activeRole is string && data.activeRole in ['SYSTEM_ADMIN', 'EXAM_ADMIN', 'TEACHER', 'OMR_OPERATOR'] &&
+        data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 140 &&
+        data.academicYear is string && data.academicYear.size() >= 1 && data.academicYear.size() <= 32 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidStudent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 40 &&
+        data.omrRollNumber is string && data.omrRollNumber.size() >= 1 && data.omrRollNumber.size() <= 40 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120 &&
+        data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 20 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 8 &&
+        data.gender is string && data.gender in ['Female', 'Male'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExam(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+        data.subject is string && data.subject.size() >= 2 && data.subject.size() <= 80 &&
+        data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 20 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 12 &&
+        data.questionCount is int && data.questionCount >= 1 && data.questionCount <= 100 &&
+        data.status is string && data.status in ['DRAFT', 'ACTIVE', 'GRADING', 'COMPLETED'] &&
+        data.examDate is string && data.examDate.size() >= 4 && data.examDate.size() <= 24 &&
+        data.totalMarks is number && data.totalMarks >= 0 && data.totalMarks <= 10000 &&
+        data.answerKey is map && data.answerKey.size() >= 1 && data.answerKey.size() <= 100 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExamResult(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.examId is string && isValidId(data.examId) &&
+        data.studentDocId is string && isValidId(data.studentDocId) &&
+        data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 40 &&
+        data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120 &&
+        data.omrRollNumber is string && data.omrRollNumber.size() >= 1 && data.omrRollNumber.size() <= 40 &&
+        data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 20 &&
+        data.section is string && data.section.size() >= 1 && data.section.size() <= 12 &&
+        data.answers is map && data.answers.size() <= 100 &&
+        data.flaggedQuestions is list && data.flaggedQuestions.size() <= 100 &&
+        (data.flaggedQuestions.size() == 0 || data.flaggedQuestions[0] is int) &&
+        data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100 &&
+        data.incorrectCount is int && data.incorrectCount >= 0 && data.incorrectCount <= 100 &&
+        data.blankCount is int && data.blankCount >= 0 && data.blankCount <= 100 &&
+        data.multiCount is int && data.multiCount >= 0 && data.multiCount <= 100 &&
+        data.obtainedMarks is number && data.obtainedMarks >= 0 && data.obtainedMarks <= 10000 &&
+        data.totalMarks is number && data.totalMarks >= 0 && data.totalMarks <= 10000 &&
+        data.percentage is number && data.percentage >= 0 && data.percentage <= 100 &&
+        data.gradeBand is string && data.gradeBand.size() >= 1 && data.gradeBand.size() <= 40 &&
+        data.verified is bool &&
+        (!('confidenceNote' in data) || data.confidenceNote == null || (data.confidenceNote is string && data.confidenceNote.size() <= 400)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidActivityLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 50 &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
+        data.details is string && data.details.size() >= 1 && data.details.size() <= 400 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    // --- Collection Rules (Per-User Isolated Workspace) ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'activeRole', 'schoolName', 'academicYear', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'activeRole', 'schoolName', 'academicYear', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'activeRole', 'schoolName', 'academicYear', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Students subcollection
+      match /students/{studentDocId} {
+        allow get: if isOwner(userId) && isValidId(studentDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(studentDocId) &&
+          incoming().keys().hasAll(['userId', 'studentId', 'omrRollNumber', 'fullName', 'grade', 'section', 'gender', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'studentId', 'omrRollNumber', 'fullName', 'grade', 'section', 'gender', 'createdAt', 'updatedAt']) &&
+          isValidStudent(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(studentDocId) &&
+          isValidStudent(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'omrRollNumber', 'fullName', 'grade', 'section', 'gender', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(studentDocId);
+      }
+
+      // Exams subcollection
+      match /exams/{examDocId} {
+        allow get: if isOwner(userId) && isValidId(examDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(examDocId) &&
+          incoming().keys().hasAll(['userId', 'title', 'subject', 'grade', 'section', 'questionCount', 'status', 'examDate', 'totalMarks', 'answerKey', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'subject', 'grade', 'section', 'questionCount', 'status', 'examDate', 'totalMarks', 'answerKey', 'createdAt', 'updatedAt']) &&
+          isValidExam(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(examDocId) &&
+          isValidExam(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subject', 'grade', 'section', 'questionCount', 'status', 'examDate', 'totalMarks', 'answerKey', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(examDocId);
+      }
+
+      // Results subcollection (verified parent exam & student exist on create)
+      match /results/{resultDocId} {
+        allow get: if isOwner(userId) && isValidId(resultDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(resultDocId) &&
+          incoming().keys().hasAll(['userId', 'examId', 'studentDocId', 'studentId', 'studentName', 'omrRollNumber', 'grade', 'section', 'answers', 'flaggedQuestions', 'correctCount', 'incorrectCount', 'blankCount', 'multiCount', 'obtainedMarks', 'totalMarks', 'percentage', 'gradeBand', 'verified', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'examId', 'studentDocId', 'studentId', 'studentName', 'omrRollNumber', 'grade', 'section', 'answers', 'flaggedQuestions', 'correctCount', 'incorrectCount', 'blankCount', 'multiCount', 'obtainedMarks', 'totalMarks', 'percentage', 'gradeBand', 'verified', 'confidenceNote', 'createdAt', 'updatedAt']) &&
+          isValidExamResult(incoming(), userId) &&
+          exists(/databases/$(database)/documents/users/$(userId)/exams/$(incoming().examId)) &&
+          exists(/databases/$(database)/documents/users/$(userId)/students/$(incoming().studentDocId));
+
+        allow update: if isOwner(userId) &&
+          isValidId(resultDocId) &&
+          isValidExamResult(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().examId == existing().examId &&
+          incoming().studentDocId == existing().studentDocId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['studentId', 'studentName', 'omrRollNumber', 'grade', 'section', 'answers', 'flaggedQuestions', 'correctCount', 'incorrectCount', 'blankCount', 'multiCount', 'obtainedMarks', 'totalMarks', 'percentage', 'gradeBand', 'verified', 'confidenceNote', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(resultDocId);
+      }
+
+      // Activity logs subcollection (append-only audit trail)
+      match /activityLogs/{logDocId} {
+        allow get: if isOwner(userId) && isValidId(logDocId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(logDocId) &&
+          incoming().keys().hasAll(['userId', 'actorRole', 'action', 'details', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'actorRole', 'action', 'details', 'createdAt']) &&
+          isValidActivityLog(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logDocId);
+      }
+    }
+  }
+}

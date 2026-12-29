@@ -1,0 +1,6 @@
+{
+  "name": "Arabsa Exams",
+  "description": "Student import, optical mark recognition (OMR), automatic examination marking, and reporting system for Arabsa Primary and Middle School.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
