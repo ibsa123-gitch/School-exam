@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arabsa Exams — Student Import, OMR &amp; Examination Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AE</div>
+        <div>
+          <div class="brand-name" id="sidebarSchoolName">Arabsa Exams</div>
+          <div class="brand-sub">Primary &amp; Middle School</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-btn active" data-view="dashboard">🏠 Dashboard</button>
+        <button class="nav-btn" data-view="students">👨‍🎓 Students</button>
+        <button class="nav-btn" data-view="exams">📝 Exams</button>
+        <button class="nav-btn" data-view="omr">📷 OMR &amp; Mark</button>
+        <button class="nav-btn" data-view="reports">📊 Reports</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>Saved locally in this browser (works offline).</div>
+        <button class="btn btn-sm btn-outline" id="btnSchoolSettings" style="color:#fff;border-color:rgba(255,255,255,0.3);background:transparent;">⚙️ School Setup</button>
+        <button class="btn btn-sm btn-outline" id="btnBackupData" style="color:#fff;border-color:rgba(255,255,255,0.3);background:transparent;">💾 Export Backup JSON</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">Dashboard</h1>
+          <p class="page-subtitle" id="pageSubtitle">Arabsa Student Import, Mark Recognition &amp; Examination Management System</p>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline btn-sm" id="btnMobileSettings">⚙️ School Setup</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickNewExam">+ New Exam</button>
+        </div>
+      </header>
+
+      <!-- DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <div class="hero-banner">
+          <div>
+            <h2 id="heroSchoolTitle">Arabsa Primary and Middle School</h2>
+            <p>Manage student rosters with CSV import, build 100-question exams with custom marks, print A4 OMR sheets, scan or review answers, and export consolidated reports.</p>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-light" data-goto="omr">📷 Open OMR Scan</button>
+            <button class="btn btn-accent" data-goto="students">📥 Import Students</button>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Students</div>
+            <div class="kpi-value" id="kpiStudents">0</div>
+          </div>
+          <div class="kpi-card accent">
+            <div class="kpi-label">Total Exams</div>
+            <div class="kpi-value" id="kpiExams">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Graded Sheets</div>
+            <div class="kpi-value" id="kpiResults">0</div>
+          </div>
+          <div class="kpi-card accent">
+            <div class="kpi-label">Average Score</div>
+            <div class="kpi-value" id="kpiAvg">0%</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Graded Results</h3>
+              <button class="btn btn-sm btn-outline" data-goto="reports">View Reports</button>
+            </div>
+            <div id="dashboardRecentResults"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">Recent Activity</h3>
+              <button class="btn btn-sm btn-outline" id="btnLoadSampleData">Load Sample Data</button>
+            </div>
+            <div id="dashboardActivity"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STUDENTS -->
+      <section id="view-students" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Student Registry</h3>
+            <div class="btn-group">
+              <button class="btn btn-outline btn-sm" id="btnDownloadSampleCsv">Sample CSV</button>
+              <button class="btn btn-accent btn-sm" id="btnOpenCsvImport">📥 Import CSV / Excel</button>
+              <button class="btn btn-primary btn-sm" id="btnOpenAddStudent">+ Add Student</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <input type="search" id="studentSearch" placeholder="Search by name, Student ID, or OMR Roll Number..." />
+            <select id="studentGradeFilter"><option value="">All Grades</option></select>
+            <select id="studentSectionFilter"><option value="">All Sections</option></select>
+          </div>
+          <div id="studentsTableWrap"></div>
+        </div>
+      </section>
+
+      <!-- EXAMS -->
+      <section id="view-exams" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Examinations</h3>
+            <button class="btn btn-primary btn-sm" id="btnOpenCreateExam">+ Create Exam</button>
+          </div>
+          <div class="filter-bar">
+            <input type="search" id="examSearch" placeholder="Search exams by title or subject..." />
+            <select id="examStatusFilter">
+              <option value="">All Statuses</option>
+              <option value="Draft">Draft</option>
+              <option value="Active">Active</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+          <div id="examsGrid" class="exam-grid"></div>
+        </div>
+      </section>
+
+      <!-- OMR SCAN & MARK -->
+      <section id="view-omr" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">OMR Answer Sheet Capture &amp; Automatic Marking</h3>
+            <div class="btn-group">
+              <button class="btn btn-outline btn-sm" id="btnPrintSelectedOmr">🖨️ Print A4 OMR Sheet</button>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="field">
+              <label for="omrExamSelect">Select Exam</label>
+              <select id="omrExamSelect"></select>
+            </div>
+            <div class="field">
+              <label for="omrStudentSelect">Select Student</label>
+              <select id="omrStudentSelect"></select>
+            </div>
+          </div>
+
+          <div class="omr-layout">
+            <div>
+              <div class="capture-box" id="omrCaptureBox">
+                <div style="text-align:center;color:var(--text-muted);padding:16px;font-size:0.86rem;">
+                  Upload an answer-sheet photo or start your webcam/mobile camera to review answers side by side.
+                </div>
+              </div>
+              <div class="btn-group" style="margin-top:10px;">
+                <button class="btn btn-primary btn-sm" id="btnStartCamera">📷 Start Camera</button>
+                <button class="btn btn-accent btn-sm" id="btnCapturePhoto" style="display:none;">Capture Snapshot</button>
+                <button class="btn btn-outline btn-sm" id="btnStopCamera" style="display:none;">Stop Camera</button>
+                <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+                  📁 Upload Image
+                  <input type="file" id="omrImageUpload" accept="image/*" hidden />
+                </label>
+              </div>
+              <p class="page-subtitle" style="margin-top:8px;">
+                Compare the student's marked sheet against the review grid on the right. Select <strong>M</strong> if multiple bubbles were marked, or leave blank — both score 0 (no negative marking).
+              </p>
+            </div>
+
+            <div>
+              <div class="summary-strip">
+                <div class="summary-chip"><span>Score</span><strong id="omrScoreText">0 / 0</strong></div>
+                <div class="summary-chip"><span>Percent</span><strong id="omrPercentText">0%</strong></div>
+                <div class="summary-chip"><span>Correct</span><strong id="omrCorrectText">0</strong></div>
+                <div class="summary-chip"><span>Wrong</span><strong id="omrWrongText">0</strong></div>
+                <div class="summary-chip"><span>Blank/Multi</span><strong id="omrFlagText">0</strong></div>
+              </div>
+              <div class="btn-group" style="margin-bottom:10px;">
+                <button class="btn btn-outline btn-sm" id="btnClearOmrAnswers">Clear All</button>
+                <button class="btn btn-primary btn-sm" id="btnSaveOmrResult">✅ Save Marked Result</button>
+              </div>
+              <div id="omrQuestionsGrid" class="q-grid"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section id="view-reports" class="view">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Consolidated Examination Reports</h3>
+            <div class="btn-group">
+              <button class="btn btn-outline btn-sm" id="btnExportReportCsv">⬇️ Export CSV</button>
+              <button class="btn btn-primary btn-sm" id="btnPrintReportPdf">🖨️ Print / Save PDF</button>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <select id="reportExamFilter"><option value="">All Exams</option></select>
+            <select id="reportSubjectFilter"><option value="">All Subjects</option></select>
+            <select id="reportGradeFilter"><option value="">All Grades</option></select>
+            <select id="reportSectionFilter"><option value="">All Sections</option></select>
+          </div>
+          <div class="grid-4" style="margin-bottom:14px;">
+            <div class="kpi-card"><div class="kpi-label">Graded</div><div class="kpi-value" id="repCount">0</div></div>
+            <div class="kpi-card accent"><div class="kpi-label">Average</div><div class="kpi-value" id="repAvg">0%</div></div>
+            <div class="kpi-card"><div class="kpi-label">Highest</div><div class="kpi-value" id="repHigh">0%</div></div>
+            <div class="kpi-card accent"><div class="kpi-label">Pass Rate (≥50%)</div><div class="kpi-value" id="repPass">0%</div></div>
+          </div>
+          <div class="chart-box" style="margin-bottom:16px;">
+            <canvas id="scoreChart"></canvas>
+          </div>
+          <div id="reportsTableWrap"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STUDENT MODAL -->
+  <div class="modal-backdrop" id="studentModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="studentModalTitle">Add Student</h3>
+        <button class="btn btn-sm btn-outline" data-close="studentModal">✕</button>
+      </div>
+      <form id="studentForm">
+        <div class="modal-body">
+          <input type="hidden" id="stuEditId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="stuStudentId">Student ID *</label>
+              <input id="stuStudentId" required placeholder="e.g. ARB-2026-001" />
+            </div>
+            <div class="field">
+              <label for="stuRoll">OMR Roll Number *</label>
+              <input id="stuRoll" required placeholder="e.g. 1001" />
+            </div>
+            <div class="field">
+              <label for="stuFullName">Full Name *</label>
+              <input id="stuFullName" required placeholder="e.g. Abebe Kebede" />
+            </div>
+            <div class="field">
+              <label for="stuGender">Gender *</label>
+              <select id="stuGender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="stuGrade">Grade *</label>
+              <select id="stuGrade" required></select>
+            </div>
+            <div class="field">
+              <label for="stuSection">Section *</label>
+              <select id="stuSection" required></select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="studentModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Student</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CSV IMPORT MODAL -->
+  <div class="modal-backdrop" id="csvModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <h3>Bulk Import Students (CSV)</h3>
+        <button class="btn btn-sm btn-outline" data-close="csvModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="notice">
+          Required columns: <strong>Student ID, OMR Roll Number, Full Name, Grade, Section, Gender</strong>. Save Excel files as CSV (.csv) to import directly here.
+        </div>
+        <div class="btn-group" style="margin-bottom:10px;">
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            📄 Choose CSV File
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden />
+          </label>
+          <button type="button" class="btn btn-outline btn-sm" id="btnParseCsv">Validate &amp; Preview</button>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label for="csvTextArea">Or paste CSV rows here</label>
+          <textarea id="csvTextArea" class="mono" placeholder="Student ID,OMR Roll Number,Full Name,Grade,Section,Gender&#10;ARB-2026-011,1011,Chaltu Tadesse,Grade 7,A,Female"></textarea>
+        </div>
+        <div id="csvPreviewWrap"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="csvModal">Close</button>
+        <button type="button" class="btn btn-primary" id="btnCommitCsv" disabled>Import Valid Rows</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXAM MODAL -->
+  <div class="modal-backdrop" id="examModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="examModalTitle">Create Examination</h3>
+        <button class="btn btn-sm btn-outline" data-close="examModal">✕</button>
+      </div>
+      <form id="examForm">
+        <div class="modal-body">
+          <input type="hidden" id="examEditId" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="examTitle">Exam Title *</label>
+              <input id="examTitle" required placeholder="e.g. Semester 1 Final Exam" />
+            </div>
+            <div class="field">
+              <label for="examSubject">Subject *</label>
+              <input id="examSubject" required placeholder="e.g. Mathematics" />
+            </div>
+            <div class="field">
+              <label for="examGrade">Grade *</label>
+              <select id="examGrade" required></select>
+            </div>
+            <div class="field">
+              <label for="examSection">Section *</label>
+              <select id="examSection" required></select>
+            </div>
+            <div class="field">
+              <label for="examQCount">Number of Questions (1–100) *</label>
+              <input id="examQCount" type="number" min="1" max="100" value="100" required />
+            </div>
+            <div class="field">
+              <label for="examDefaultMark">Default Mark per Question *</label>
+              <input id="examDefaultMark" type="number" step="0.25" min="0.25" max="100" value="1" required />
+            </div>
+            <div class="field">
+              <label for="examStatus">Status</label>
+              <select id="examStatus">
+                <option value="Draft">Draft</option>
+                <option value="Active">Active</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="examDate">Exam Date</label>
+              <input id="examDate" type="date" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="examModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ANSWER KEY MODAL -->
+  <div class="modal-backdrop" id="keyModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="keyModalTitle">Answer Key &amp; Custom Marks</h3>
+          <div class="page-subtitle" id="keyModalSubtitle"></div>
+        </div>
+        <button class="btn btn-sm btn-outline" data-close="keyModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="filter-bar">
+          <label style="font-size:0.82rem;font-weight:700;">Set all marks to:</label>
+          <input type="number" id="bulkMarkInput" step="0.25" min="0.25" value="1" style="width:90px;" />
+          <button type="button" class="btn btn-outline btn-sm" id="btnApplyBulkMark">Apply to All</button>
+          <span style="margin-left:auto;font-weight:700;font-size:0.88rem;" id="keyTotalMarksText">Total Marks: 0</span>
+        </div>
+        <div id="keyGrid" class="q-grid"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="keyModal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnSaveAnswerKey">Save Answer Key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT BREAKDOWN MODAL -->
+  <div class="modal-backdrop" id="breakdownModal">
+    <div class="modal wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="breakdownTitle">Student Result Breakdown</h3>
+          <div class="page-subtitle" id="breakdownSubtitle"></div>
+        </div>
+        <button class="btn btn-sm btn-outline" data-close="breakdownModal">✕</button>
+      </div>
+      <div class="modal-body" id="breakdownBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" data-close="breakdownModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCHOOL SETTINGS MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>School Setup</h3>
+        <button class="btn btn-sm btn-outline" data-close="settingsModal">✕</button>
+      </div>
+      <form id="settingsForm">
+        <div class="modal-body">
+          <div class="field" style="margin-bottom:12px;">
+            <label for="setSchoolName">School Name</label>
+            <input id="setSchoolName" required />
+          </div>
+          <div class="field">
+            <label for="setAcademicYear">Academic Year</label>
+            <input id="setAcademicYear" required placeholder="e.g. 2026/27" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Printable A4 OMR / Report Container -->
+  <div id="printArea"></div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
